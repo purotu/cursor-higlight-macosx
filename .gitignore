@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+
+# py2app-käännöksen tuottamat kansiot
+build/
+dist/
+
+# Virtuaaliympäristöt
+venv/
+.venv/
+env/
+
+# macOS
+.DS_Store

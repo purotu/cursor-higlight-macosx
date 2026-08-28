@@ -1,0 +1,59 @@
+name: Käännä ja julkaise KursoriKorostin.app
+
+# Ajetaan kun:
+#   - push:etaan versiotagi (esim. v1.0.0)
+#   - julkaistaan Release GitHubin web-käyttöliittymästä
+#   - käynnistetään käsin Actions-välilehdeltä (testausta varten,
+#     ei julkaise Releasea jos ajo ei liity tagiin)
+on:
+  push:
+    tags:
+      - "v*"
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - name: Hae lähdekoodi
+        uses: actions/checkout@v4
+
+      - name: Asenna Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Asenna riippuvuudet
+        run: |
+          python3 -m pip install --upgrade pip
+          pip install rumps pyobjc py2app
+
+      - name: Käännä .app py2appilla
+        run: python3 setup.py py2app
+
+      - name: Pakkaa .app zip-tiedostoksi
+        id: package
+        run: |
+          cd dist
+          ZIP_NAME="KursoriKorostin-${{ github.ref_name }}.zip"
+          ditto -c -k --sequesterRsrc --keepParent KursoriKorostin.app "$ZIP_NAME"
+          echo "zip_path=dist/$ZIP_NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Tallenna zip työn liitteeksi
+        uses: actions/upload-artifact@v4
+        with:
+          name: KursoriKorostin-app
+          path: ${{ steps.package.outputs.zip_path }}
+
+      - name: Julkaise Releases-sivulle
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.package.outputs.zip_path }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
